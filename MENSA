@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prenotazione Mensa Fiama SRL</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a4b8c;
+            --primary-dark: #0f3260;
+            --primary-light: #3a6cb3;
+            --secondary: #ff7e30;
+            --accent: #ff5252;
+            --light: #f8f9fa;
+            --dark: #2c3e50;
+            --gray: #6c757d;
+            --light-blue: #e8f0fe;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--light) 0%, var(--light-blue) 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-bottom: 20px;
+            min-height: 100vh;
+        }
+        
+        .navbar {
+            background: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 100%) !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section {
+            display: none;
+            padding: 25px;
+            border-radius: 12px;
+            background-color: white;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        
+        .active-section {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .day-card {
+            border: 1px solid #e1e5eb;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background-color: #fff;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .day-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .food-option {
+            margin: 5px;
+            padding: 10px 15px;
+            border: 1px solid #e1e5eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .food-option:hover {
+            background-color: #f0f5ff;
+            border-color: var(--primary-light);
+        }
+        
+        .food-option.selected {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: 0 3px 8px rgba(26, 75, 140, 0.3);
+        }
+        
+        .food-option.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .food-option.past-cutoff {
+            opacity: 0.7;
+            cursor: not-allowed;
+            background-color: #f8f9fa;
+        }
+        
+        .pizza-select {
+            margin-top: 10px;
+            display: none;
+            border-radius: 8px;
+            border: 1px solid #e1e5eb;
+            padding: 8px;
+        }
+        
+        .admin-panel {
+            background-color: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+            border: 1px solid #e1e5eb;
+        }
+        
+        .summary-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e1e5eb;
+        }
+        
+        .instructions {
+            background: linear-gradient(135deg, #e8f0fe 0%, #d9e6fc 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .login-container {
+            max-width: 650px;
+            margin: 0 auto;
+        }
+        
+        .food-category {
+            margin-bottom: 20px;
+        }
+        
+        .food-category h5 {
+            color: var(--primary);
+            font-weight: 600;
+            margin-bottom: 12px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid var(--primary-light);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(26, 75, 140, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(90deg, #28a745 0%, #3bd264 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn-success:hover {
+            background: linear-gradient(90deg, #218838 0%, #2eae52 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(90deg, #ffc107 0%, #ffd54f 100%);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 600;
+            transition: all 0.3s;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: linear-gradient(90deg, #e0a800 0%, #f9c70c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.4);
+            color: #212529;
+        }
+        
+        .btn-warning:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .card-header {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            padding: 15px 20px;
+            font-weight: 600;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 8px;
+            padding: 10px 15px;
+            border: 1px solid #e1e5eb;
+            transition: all 0.3s;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 0.25rem rgba(26, 75, 140, 0.25);
+        }
+        
+        .nav-link {
+            color: rgba(255, 255, 255, 0.85) !important;
+            font-weight: 500;
+            transition: all 0.3s;
+            border-radius: 6px;
+            margin: 0 5px;
+            position: relative;
+        }
+        
+        .nav-link.notification::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 8px;
+            height: 8px;
+            background-color: var(--accent);
+            border-radius: 50%;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            color: white !important;
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+        
+        .navbar-text {
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+        
+        .alert {
+            border-radius: 10px;
+            border: none;
+            padding: 15px 20px;
+        }
+        
+        .alert-info {
+            background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+            color: #0c5460;
+        }
+        
+        .alert-warning {
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+        
+        .list-group-item {
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            padding: 15px 20px;
+            border-radius: 8px !important;
+            margin-bottom: 10px;
+        }
+        
+        .badge {
+            font-weight: 500;
+            padding: 6px 10px;
+            border-radius: 20px;
+        }
+        
+        h2, h3, h4 {
+            color: var(--primary-dark);
+            font-weight: 700;
+        }
+        
+        .export-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            border: 1px solid #e1e5eb;
+        }
+        
+        .table-responsive {
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .table th {
+            background: linear-gradient(90deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            font-weight: 600;
+        }
+        
+        .table td {
+            padding: 12px 15px;
+            vertical-align: middle;
+        }
+        
+        .time-info {
+            display: flex;
+            align-items: center;
+            background: linear-gradient(135deg, #e8f0fe 0%, #d9e6fc 100%);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .time-info i {
+            margin-right: 8px;
+            color: var(--primary);
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .section {
+                padding: 20px 15px;
+            }
+            
+            .day-card {
+                padding: 15px;
+            }
+            
+            .food-option {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+            
+            .navbar-brand {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-utensils me-2"></i>Mensa Fiama SRL
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link section-link active" href="#" data-section="login">Login</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link section-link" href="#" data-section="employee">Dipendente</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link section-link" href="#" data-section="admin">Amministratore</a>
+                    </li>
+                </ul>
+                <span class="navbar-text" id="currentUserInfo"></span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Sezione Login -->
+        <div id="login" class="section active-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="instructions mb-4">
+                        <h4><i class="fas fa-info-circle me-2"></i>Istruzioni</h4>
+                        <p class="mb-1">- Dipendenti: inserire nome e email per accedere alla prenotazione</p>
+                        <p class="mb-1">- Amministratori: utilizzare il PIN aziendale per accedere al pannello di gestione</p>
+                        <p class="mb-0">- Le prenotazioni possono essere cancellate solo entro le 8:30 del giorno stesso</p>
+                        <p class="mb-0">- Non è possibile modificare i pasti già prenotati, solo cancellarli</p>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="mb-0"><i class="fas fa-sign-in-alt me-2"></i>Accesso</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Sei un dipendente o un amministratore?</label>
+                                <select class="form-select" id="userType">
+                                    <option value="employee">Dipendente</option>
+                                    <option value="admin">Amministratore</option>
+                                </select>
+                            </div>
+                            
+                            <div id="employeeLogin">
+                                <div class="mb-3">
+                                    <label class="form-label">Nome e Cognome</label>
+                                    <input type="text" class="form-control" id="employeeName" placeholder="Mario Rossi">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Email aziendale</label>
+                                    <input type="email" class="form-control" id="employeeEmail" placeholder="mario.rossi@fiamasrl.it">
+                                </div>
+                                <button class="btn btn-primary w-100" onclick="loginAsEmployee()">
+                                    <i class="fas fa-user me-2"></i>Accedi come Dipendente
+                                </button>
+                            </div>
+                            
+                            <div id="adminLogin" style="display: none;">
+                                <div class="mb-3">
+                                    <label class="form-label">PIN Amministratore</label>
+                                    <input type="password" class="form-control" id="adminPin" placeholder="Inserisci il PIN">
+                                </div>
+                                <button class="btn btn-primary w-100" onclick="loginAsAdmin()">
+                                    <i class="fas fa-lock me-2"></i>Accedi come Amministratore
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sezione Dipendente -->
+        <div id="employee" class="section">
+            <h2 class="mb-4"><i class="fas fa-concierge-bell me-2"></i>Prenotazione Pasto</h2>
+            <div class="alert alert-info">
+                <strong><i class="fas fa-user me-2"></i>Benvenuto, <span id="userName"></span>!</strong> Effettua la prenotazione per i giorni della prossima settimana.
+            </div>
+            
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Attenzione:</strong> Le prenotazioni possono essere cancellate solo entro le <strong>8:30</strong> del giorno stesso. Dopo quest'orario non sarà più possibile modificare o cancellare la prenotazione.
+            </div>
+            
+            <div class="instructions mb-4">
+                <h5><i class="fas fa-list-alt me-2"></i>Opzioni disponibili</h5>
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Primi:</strong> A, B
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Secondi:</strong> E, F
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Contorni:</strong> G, H
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Altro:</strong> T (Piatto Unico), S (Insalatona), L (Alternativo), P (Frutta), Q (Pizza)
+                    </div>
+                </div>
+                <p class="mt-2 mb-0"><i class="fas fa-exclamation-circle me-2"></i>Selezionando T, S o Q non è possibile selezionare altri piatti</p>
+            </div>
+            
+            <div id="employeeContent">
+                <!-- I giorni della settimana verranno aggiunti qui dinamicamente -->
+            </div>
+            
+            <div class="mt-3 d-flex justify-content-between">
+                <button class="btn btn-success" onclick="submitReservation()">
+                    <i class="fas fa-paper-plane me-2"></i>Invia Prenotazione
+                </button>
+                <button class="btn btn-warning" id="cancelButton" onclick="showCancelSection()">
+                    <i class="fas fa-trash-alt me-2"></i>Cancella Prenotazione
+                </button>
+                <button class="btn btn-secondary" onclick="logout()">
+                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                </button>
+            </div>
+            
+            <div class="time-info">
+                <i class="fas fa-clock"></i>
+                <span id="currentTime"></span>
+            </div>
+        </div>
+
+        <!-- Sezione Cancellazione -->
+        <div id="cancelSection" style="display: none;">
+            <h3 class="mb-4"><i class="fas fa-trash-alt me-2"></i>Cancella Prenotazione</h3>
+            
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Attenzione:</strong> È possibile cancellare le prenotazioni solo entro le <strong>8:30</strong> del giorno stesso. Dopo quest'orario non sarà più possibile cancellare la prenotazione.
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Seleziona giorno</label>
+                <select class="form-select" id="cancelDaySelect">
+                    <option value="lunedi">Lunedì</option>
+                    <option value="martedi">Martedì</option>
+                    <option value="mercoledi">Mercoledì</option>
+                    <option value="giovedi">Giovedì</option>
+                    <option value="venerdi">Venerdì</option>
+                </select>
+            </div>
+            
+            <div id="cancelTimeMessage" class="alert alert-info">
+                <!-- Messaggio sull'orario di cancellazione -->
+            </div>
+            
+            <div class="mb-3">
+                <button class="btn btn-danger me-2" id="confirmCancelButton" onclick="cancelReservation()">
+                    <i class="fas fa-trash me-2"></i>Cancella Prenotazione
+                </button>
+                <button class="btn btn-secondary" onclick="hideCancelSection()">
+                    <i class="fas fa-arrow-left me-2"></i>Indietro
+                </button>
+            </div>
+        </div>
+
+        <!-- Sezione Amministratore -->
+        <div id="admin" class="section">
+            <h2 class="mb-4"><i class="fas fa-tools me-2"></i>Pannello Amministratore</h2>
+            
+            <div class="admin-panel">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4><i class="fas fa-list me-2"></i>Prenotazioni della settimana</h4>
+                    <div>
+                        <button class="btn btn-success me-2" onclick="exportToExcel()">
+                            <i class="fas fa-file-excel me-1"></i> Esporta Excel
+                        </button>
+                        <button class="btn btn-secondary" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Informazioni:</strong> I dipendenti possono cancellare le prenotazioni solo entro le <strong>8:30</strong> del giorno stesso.
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Seleziona giorno</label>
+                    <select class="form-select" id="adminDaySelect" onchange="loadDayReservations()">
+                        <option value="all">Tutti i giorni</option>
+                        <option value="lunedi">Lunedì</option>
+                        <option value="martedi">Martedì</option>
+                        <option value="mercoledi">Mercoledì</option>
+                        <option value="giovedi">Giovedì</option>
+                        <option value="venerdi">Venerdì</option>
+                    </select>
+                </div>
+                
+                <div id="reservationSummary" class="mt-3">
+                    <!-- Il riepilogo delle prenotazioni verrà mostrato qui -->
+                </div>
+                
+                <div class="export-section">
+                    <h4><i class="fas fa-file-export me-2"></i>Esportazione Dati</h4>
+                    <p>Genera il file Excel per inviare al ristorante:</p>
+                    <button class="btn btn-primary" onclick="generateRestaurantExcel()">
+                        <i class="fas fa-file-excel me-2"></i>Genera File per Ristorante
+                    </button>
+                    
+                    <div id="excelPreview" class="mt-4">
+                        <!-- Anteprima dei dati Excel -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Dati globali
+        let currentUser = null;
+        let reservations = JSON.parse(localStorage.getItem('mensa_reservations')) || {};
+        let employees = JSON.parse(localStorage.getItem('mensa_employees')) || {};
+        const days = ['lunedi', 'martedi', 'mercoledi', 'giovedi', 'venerdi'];
+        const adminPin = '22051976';
+        const pizzaFlavors = [
+            'MARGHERITA', 'MARINARA', 'NAPOLETANA', 'ROMANA', 'PROSCIUTTO-COTTO',
+            'FUNGHI', 'PROSCIUTTO-E-FUNGHI', 'TONNO', '4-FORMAGGI', '4-STAGIONI',
+            'SALAMINO', 'CAPRICCIOSA', 'DIAVOLA', 'VEGETARIANA', 'VERDURE-GRIGLIATE',
+            'PUGLIESE', 'WURSTEL', 'COTTO-E-SALAMINO', 'PATATINA', 'PATATINA-E-FUNGHI',
+            'PATATINA-E-SALAMINO', 'FUNGHI-E-SALAMINO'
+        ];
+        const CANCELLATION_DEADLINE = 8.5; // 8:30 in formato decimale (8 + 30/60)
+        
+        // Inizializzazione
+        document.addEventListener('DOMContentLoaded', function() {
+            // Aggiorna l'orario corrente
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 60000); // Aggiorna ogni minuto
+            
+            // Gestione cambio tipo utente nel login
+            document.getElementById('userType').addEventListener('change', function() {
+                if (this.value === 'employee') {
+                    document.getElementById('employeeLogin').style.display = 'block';
+                    document.getElementById('adminLogin').style.display = 'none';
+                } else {
+                    document.getElementById('employeeLogin').style.display = 'none';
+                    document.getElementById('adminLogin').style.display = 'block';
+                }
+            });
+            
+            // Gestione navigazione
+            document.querySelectorAll('.section-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    showSection(this.getAttribute('data-section'));
+                });
+            });
+            
+            // Verifica se c'è un utente già loggato
+            const savedUser = localStorage.getItem('mensa_currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateUserInfo();
+                
+                if (currentUser.type === 'employee') {
+                    document.getElementById('userName').textContent = currentUser.name;
+                    showSection('employee');
+                    generateEmployeeForm();
+                } else if (currentUser.type === 'admin') {
+                    showSection('admin');
+                    loadDayReservations();
+                }
+            }
+        });
+        
+        // Aggiorna l'orario corrente
+        function updateCurrentTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('currentTime').textContent = `Ora attuale: ${hours}:${minutes}`;
+            
+            // Controlla se il pulsante di cancellazione dovrebbe essere disabilitato
+            checkCancellationAvailability();
+        }
+        
+        // Controlla se la cancellazione è disponibile in base all'orario
+        function checkCancellationAvailability() {
+            const now = new Date();
+            const currentHour = now.getHours() + (now.getMinutes() / 60);
+            const cancelButton = document.getElementById('cancelButton');
+            
+            if (currentHour > CANCELLATION_DEADLINE) {
+                cancelButton.disabled = true;
+                cancelButton.title = "Cancellazione disponibile solo entro le 8:30";
+            } else {
+                cancelButton.disabled = false;
+                cancelButton.title = "";
+            }
+        }
+        
+        // Mostra una sezione specifica
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active-section');
+            });
+            document.getElementById(sectionId).classList.add('active-section');
+            
+            // Aggiorna la navigazione
+            document.querySelectorAll('.section-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            document.querySelector(`.section-link[data-section="${sectionId}"]`).classList.add('active');
+            
+            // Se stiamo mostrando la sezione di cancellazione, aggiorna il messaggio
+            if (sectionId === 'employee') {
+                checkCancellationAvailability();
+            } else if (sectionId === 'cancelSection') {
+                updateCancellationTimeMessage();
+            }
+        }
+        
+        // Aggiorna il messaggio sull'orario di cancellazione
+        function updateCancellationTimeMessage() {
+            const now = new Date();
+            const currentHour = now.getHours() + (now.getMinutes() / 60);
+            const messageElement = document.getElementById('cancelTimeMessage');
+            const confirmButton = document.getElementById('confirmCancelButton');
+            
+            if (currentHour > CANCELLATION_DEADLINE) {
+                messageElement.innerHTML = `<i class="fas fa-ban me-2"></i><strong>Cancellazione non disponibile:</strong> L'orario per cancellare le prenotazioni è scaduto (8:30).`;
+                messageElement.className = 'alert alert-danger';
+                confirmButton.disabled = true;
+            } else {
+                const timeLeft = CANCELLATION_DEADLINE - currentHour;
+                const hoursLeft = Math.floor(timeLeft);
+                const minutesLeft = Math.round((timeLeft - hoursLeft) * 60);
+                
+                messageElement.innerHTML = `<i class="fas fa-clock me-2"></i><strong>Tempo rimanente per cancellare:</strong> ${hoursLeft > 0 ? hoursLeft + ' ore e ' : ''}${minutesLeft} minuti (fino alle 8:30)`;
+                messageElement.className = 'alert alert-info';
+                confirmButton.disabled = false;
+            }
+        }
+        
+        // Aggiorna le informazioni utente nella navbar
+        function updateUserInfo() {
+            const userInfoEl = document.getElementById('currentUserInfo');
+            if (currentUser) {
+                if (currentUser.type === 'employee') {
+                    userInfoEl.textContent = `Dipendente: ${currentUser.name}`;
+                } else {
+                    userInfoEl.textContent = 'Amministratore';
+                }
+            } else {
+                userInfoEl.textContent = '';
+            }
+        }
+        
+        // Login come dipendente
+        function loginAsEmployee() {
+            const name = document.getElementById('employeeName').value.trim();
+            const email = document.getElementById('employeeEmail').value.trim();
+            
+            if (!name || !email) {
+                alert('Inserisci nome e email per accedere');
+                return;
+            }
+            
+            // Salva le informazioni dell'utente
+            currentUser = { name, email, type: 'employee' };
+            localStorage.setItem('mensa_currentUser', JSON.stringify(currentUser));
+            document.getElementById('userName').textContent = name;
+            updateUserInfo();
+            
+            // Salva nel localStorage se non esiste già
+            if (!employees[email]) {
+                employees[email] = { name, email };
+                localStorage.setItem('mensa_employees', JSON.stringify(employees));
+            }
+            
+            // Mostra la sezione dipendente e genera il form per i giorni
+            showSection('employee');
+            generateEmployeeForm();
+        }
+        
+        // Login come amministratore
+        function loginAsAdmin() {
+            const pin = document.getElementById('adminPin').value;
+            
+            if (pin === adminPin) {
+                currentUser = { type: 'admin' };
+                localStorage.setItem('mensa_currentUser', JSON.stringify(currentUser));
+                updateUserInfo();
+                showSection('admin');
+                loadDayReservations();
+            } else {
+                alert('PIN amministratore non valido');
+            }
+        }
+        
+        // Logout
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('mensa_currentUser');
+            updateUserInfo();
+            showSection('login');
+        }
+        
+        // Genera il form per la prenotazione dei dipendenti
+        function generateEmployeeForm() {
+            const container = document.getElementById('employeeContent');
+            container.innerHTML = '';
+            
+            days.forEach(day => {
+                const dayReservation = reservations[currentUser.email]?.[day] || {};
+                const hasExistingReservation = Object.keys(dayReservation).length > 0;
+                
+                const dayCard = document.createElement('div');
+                dayCard.className = 'day-card';
+                dayCard.innerHTML = `
+                    <h4>${capitalizeFirstLetter(day)}</h4>
+                    <div class="row">
+                        <div class="col-md-4 food-category">
+                            <h5>Primi</h5>
+                            <div class="d-flex flex-wrap">
+                                <div class="food-option ${dayReservation.primo === 'A' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                    data-day="${day}" data-type="primo" data-value="A" 
+                                    ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>A</div>
+                                <div class="food-option ${dayReservation.primo === 'B' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                    data-day="${day}" data-type="primo" data-value="B"
+                                    ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>B</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 food-category">
+                            <h5>Secondi</h5>
+                            <div class="d-flex flex-wrap">
+                                <div class="food-option ${dayReservation.secondo === 'E' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                    data-day="${day}" data-type="secondo" data-value="E"
+                                    ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>E</div>
+                                <div class="food-option ${dayReservation.secondo === 'F' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                    data-day="${day}" data-type="secondo" data-value="F"
+                                    ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>F</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 food-category">
+                            <h5>Contorni</h5>
+                            <div class="d-flex flex-wrap">
+                                <div class="food-option ${dayReservation.contorno === 'G' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                    data-day="${day}" data-type="contorno" data-value="G"
+                                    ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>G</div>
+                                <div class="food-option ${dayReservation.contorno === 'H' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                    data-day="${day}" data-type="contorno" data-value="H"
+                                    ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>H</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-3 food-category">
+                            <h5>Altro</h5>
+                            <div class="food-option ${dayReservation.piattoUnico === 'T' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                data-day="${day}" data-type="piattoUnico" data-value="T"
+                                ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>T (Piatto Unico)</div>
+                        </div>
+                        <div class="col-md-3 food-category">
+                            <div class="food-option ${dayReservation.insalatona === 'S' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                data-day="${day}" data-type="insalatona" data-value="S" style="margin-top: 27px;"
+                                ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>S (Insalatona)</div>
+                        </div>
+                        <div class="col-md-3 food-category">
+                            <div class="food-option ${dayReservation.alternativo === 'L' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                data-day="${day}" data-type="alternativo" data-value="L" style="margin-top: 27px;"
+                                ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>L (Alternativo)</div>
+                        </div>
+                        <div class="col-md-3 food-category">
+                            <div class="food-option ${dayReservation.frutta === 'P' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                data-day="${day}" data-type="frutta" data-value="P" style="margin-top: 27px;"
+                                ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>P (Frutta)</div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="food-option ${dayReservation.pizza === 'Q' ? 'selected' : ''} ${hasExistingReservation ? 'past-cutoff' : ''}" 
+                                data-day="${day}" data-type="pizza" data-value="Q"
+                                ${hasExistingReservation ? 'onclick="showModificationWarning()"' : ''}>Q (Pizza)</div>
+                            <select class="form-select pizza-select mt-2" id="pizza-${day}" ${dayReservation.pizza !== 'Q' ? 'style="display: none;"' : ''}
+                                ${hasExistingReservation ? 'disabled' : ''}>
+                                ${pizzaFlavors.map(flavor => 
+                                    `<option value="${flavor}" ${dayReservation.pizzaGusto === flavor ? 'selected' : ''}>${flavor}</option>`
+                                ).join('')}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mt-3">
+                                <input class="form-check-input" type="checkbox" id="celiaco-${day}" ${dayReservation.celiaco ? 'checked' : ''}
+                                    ${hasExistingReservation ? 'disabled' : ''}>
+                                <label class="form-check-label" for="celiaco-${day}">Opzione celiaca</label>
+                            </div>
+                        </div>
+                    </div>
+                    ${hasExistingReservation ? `
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Hai già una prenotazione per questo giorno. Per modificarla, devi prima cancellarla e poi crearne una nuova.
+                    </div>
+                    ` : ''}
+                `;
+                
+                container.appendChild(dayCard);
+            });
+            
+            // Aggiungi gestori eventi per le opzioni di cibo (solo se non ci sono prenotazioni esistenti)
+            if (!Object.keys(reservations[currentUser.email] || {}).some(day => Object.keys(reservations[currentUser.email][day] || {}).length > 0)) {
+                document.querySelectorAll('.food-option').forEach(option => {
+                    option.addEventListener('click', function() {
+                        const day = this.getAttribute('data-day');
+                        const type = this.getAttribute('data-type');
+                        const value = this.getAttribute('data-value');
+                        
+                        // Gestione selezione/esclusione mutuale
+                        if (['T', 'S', 'Q'].includes(value)) {
+                            // Se seleziono T, S o Q, deseleziono tutto il resto
+                            if (!this.classList.contains('selected')) {
+                                document.querySelectorAll(`.food-option[data-day="${day}"]`).forEach(opt => {
+                                    opt.classList.remove('selected');
+                                });
+                                this.classList.add('selected');
+                                
+                                // Mostra/nascondi selezione pizza
+                                if (value === 'Q') {
+                                    document.getElementById(`pizza-${day}`).style.display = 'block';
+                                } else {
+                                    document.getElementById(`pizza-${day}`).style.display = 'none';
+                                }
+                            } else {
+                                this.classList.remove('selected');
+                                document.getElementById(`pizza-${day}`).style.display = 'none';
+                            }
+                        } else {
+                            // Se seleziono altro, deseleziono T, S, Q
+                            if (!this.classList.contains('selected')) {
+                                document.querySelectorAll(`.food-option[data-day="${day}"][data-value="T"]`).forEach(opt => {
+                                    opt.classList.remove('selected');
+                                });
+                                document.querySelectorAll(`.food-option[data-day="${day}"][data-value="S"]`).forEach(opt => {
+                                    opt.classList.remove('selected');
+                                });
+                                document.querySelectorAll(`.food-option[data-day="${day}"][data-value="Q"]`).forEach(opt => {
+                                    opt.classList.remove('selected');
+                                    document.getElementById(`pizza-${day}`).style.display = 'none';
+                                });
+                                this.classList.add('selected');
+                            } else {
+                                this.classList.remove('selected');
+                            }
+                        }
+                    });
+                });
+            }
+        }
+        
+        // Mostra avviso di modifica non consentita
+        function showModificationWarning() {
+            alert('Non è possibile modificare i pasti già prenotati. Per cambiare la prenotazione, cancella prima quella esistente e poi creane una nuova.');
+        }
+        
+        // Invia la prenotazione
+        function submitReservation() {
+            if (!currentUser || !currentUser.email) {
+                alert('Effettua il login prima di prenotare');
+                return;
+            }
+            
+            // Raccogli i dati per ogni giorno
+            const userReservations = {};
+            
+            days.forEach(day => {
+                const reservation = {};
+                
+                // Prima, secondi, contorni
+                const selectedPrimo = document.querySelector(`.food-option[data-day="${day}"][data-type="primo"].selected`);
+                if (selectedPrimo) reservation.primo = selectedPrimo.getAttribute('data-value');
+                
+                const selectedSecondo = document.querySelector(`.food-option[data-day="${day}"][data-type="secondo"].selected`);
+                if (selectedSecondo) reservation.secondo = selectedSecondo.getAttribute('data-value');
+                
+                const selectedContorno = document.querySelector(`.food-option[data-day="${day}"][data-type="contorno"].selected`);
+                if (selectedContorno) reservation.contorno = selectedContorno.getAttribute('data-value');
+                
+                // Altri piatti
+                const selectedPiattoUnico = document.querySelector(`.food-option[data-day="${day}"][data-type="piattoUnico"].selected`);
+                if (selectedPiattoUnico) reservation.piattoUnico = selectedPiattoUnico.getAttribute('data-value');
+                
+                const selectedInsalatona = document.querySelector(`.food-option[data-day="${day}"][data-type="insalatona"].selected`);
+                if (selectedInsalatona) reservation.insalatona = selectedInsalatona.getAttribute('data-value');
+                
+                const selectedAlternativo = document.querySelector(`.food-option[data-day="${day}"][data-type="alternativo"].selected`);
+                if (selectedAlternativo) reservation.alternativo = selectedAlternativo.getAttribute('data-value');
+                
+                const selectedFrutta = document.querySelector(`.food-option[data-day="${day}"][data-type="frutta"].selected`);
+                if (selectedFrutta) reservation.frutta = selectedFrutta.getAttribute('data-value');
+                
+                const selectedPizza = document.querySelector(`.food-option[data-day="${day}"][data-type="pizza"].selected`);
+                if (selectedPizza) {
+                    reservation.pizza = selectedPizza.getAttribute('data-value');
+                    reservation.pizzaGusto = document.getElementById(`pizza-${day}`).value;
+                }
+                
+                // Opzione celiaca
+                reservation.celiaco = document.getElementById(`celiaco-${day}`).checked;
+                
+                userReservations[day] = reservation;
+            });
+            
+            // Salva nel localStorage
+            if (!reservations[currentUser.email]) {
+                reservations[currentUser.email] = {};
+            }
+            
+            reservations[currentUser.email] = userReservations;
+            localStorage.setItem('mensa_reservations', JSON.stringify(reservations));
+            
+            alert('Prenotazione inviata con successo!');
+            
+            // Rigenera il form per mostrare le opzioni disabilitate
+            generateEmployeeForm();
+        }
+        
+        // Mostra sezione cancellazione
+        function showCancelSection() {
+            const now = new Date();
+            const currentHour = now.getHours() + (now.getMinutes() / 60);
+            
+            if (currentHour > CANCELLATION_DEADLINE) {
+                alert('La cancellazione delle prenotazioni è disponibile solo entro le 8:30.');
+                return;
+            }
+            
+            document.getElementById('employeeContent').style.display = 'none';
+            document.querySelector('#employee button.btn-success').style.display = 'none';
+            document.querySelector('#employee button.btn-warning').style.display = 'none';
+            document.querySelector('#employee button.btn-secondary').style.display = 'none';
+            document.getElementById('cancelSection').style.display = 'block';
+            
+            // Aggiorna il messaggio sull'orario
+            updateCancellationTimeMessage();
+        }
+        
+        // Nascondi sezione cancellazione
+        function hideCancelSection() {
+            document.getElementById('employeeContent').style.display = 'block';
+            document.querySelector('#employee button.btn-success').style.display = 'inline-block';
+            document.querySelector('#employee button.btn-warning').style.display = 'inline-block';
+            document.querySelector('#employee button.btn-secondary').style.display = 'inline-block';
+            document.getElementById('cancelSection').style.display = 'none';
+        }
+        
+        // Cancella prenotazione
+        function cancelReservation() {
+            const now = new Date();
+            const currentHour = now.getHours() + (now.getMinutes() / 60);
+            
+            if (currentHour > CANCELLATION_DEADLINE) {
+                alert('La cancellazione delle prenotazioni è disponibile solo entro le 8:30.');
+                return;
+            }
+            
+            const day = document.getElementById('cancelDaySelect').value;
+            
+            if (reservations[currentUser.email] && reservations[currentUser.email][day]) {
+                delete reservations[currentUser.email][day];
+                localStorage.setItem('mensa_reservations', JSON.stringify(reservations));
+                alert(`Prenotazione per ${capitalizeFirstLetter(day)} cancellata con successo!`);
+                
+                // Rigenera il form
+                generateEmployeeForm();
+                hideCancelSection();
+            } else {
+                alert(`Nessuna prenotazione trovata per ${capitalizeFirstLetter(day)}`);
+            }
+        }
+        
+        // Carica le prenotazioni per il giorno selezionato (admin)
+        function loadDayReservations() {
+            const day = document.getElementById('adminDaySelect').value;
+            const summaryContainer = document.getElementById('reservationSummary');
+            summaryContainer.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+            
+            setTimeout(() => {
+                let html = '';
+                
+                if (day === 'all') {
+                    // Mostra tutte le prenotazioni
+                    html = '<h4 class="mb-3">Tutte le prenotazioni</h4>';
+                    
+                    days.forEach(day => {
+                        html += `<h5 class="mt-4">${capitalizeFirstLetter(day)}</h5>`;
+                        html += '<ul class="list-group">';
+                        
+                        let hasReservations = false;
+                        
+                        for (const email in reservations) {
+                            if (reservations[email][day] && Object.keys(reservations[email][day]).length > 0) {
+                                hasReservations = true;
+                                const user = employees[email] || { name: email, email };
+                                html += `
+                                    <li class="list-group-item">
+                                        <strong>${user.name}</strong> (${user.email}): 
+                                        ${formatReservation(reservations[email][day])}
+                                        ${reservations[email][day].celiaco ? '<span class="badge bg-warning ms-2">Celiaco</span>' : ''}
+                                    </li>
+                                `;
+                            }
+                        }
+                        
+                        if (!hasReservations) {
+                            html += '<li class="list-group-item">Nessuna prenotazione per questo giorno</li>';
+                        }
+                        
+                        html += '</ul>';
+                    });
+                } else {
+                    // Mostra prenotazioni per un giorno specifico
+                    html = `<h4 class="mb-3">Prenotazioni per ${capitalizeFirstLetter(day)}</h4>`;
+                    html += '<ul class="list-group">';
+                    
+                    let hasReservations = false;
+                    
+                    for (const email in reservations) {
+                        if (reservations[email][day] && Object.keys(reservations[email][day]).length > 0) {
+                            hasReservations = true;
+                            const user = employees[email] || { name: email, email };
+                            html += `
+                                <li class="list-group-item">
+                                    <strong>${user.name}</strong> (${user.email}): 
+                                    ${formatReservation(reservations[email][day])}
+                                    ${reservations[email][day].celiaco ? '<span class="badge bg-warning ms-2">Celiaco</span>' : ''}
+                                </li>
+                            `;
+                        }
+                    }
+                    
+                    if (!hasReservations) {
+                        html += '<li class="list-group-item">Nessuna prenotazione per questo giorno</li>';
+                    }
+                    
+                    html += '</ul>';
+                }
+                
+                summaryContainer.innerHTML = html;
+            }, 500);
+        }
+        
+        // Formatta una prenotazione per la visualizzazione
+        function formatReservation(reservation) {
+            let parts = [];
+            
+            if (reservation.primo) parts.push(`Primo: ${reservation.primo}`);
+            if (reservation.secondo) parts.push(`Secondo: ${reservation.secondo}`);
+            if (reservation.contorno) parts.push(`Contorno: ${reservation.contorno}`);
+            if (reservation.piattoUnico) parts.push(`Piatto Unico: ${reservation.piattoUnico}`);
+            if (reservation.insalatona) parts.push(`Insalatona: ${reservation.insalatona}`);
+            if (reservation.alternativo) parts.push(`Alternativo: ${reservation.alternativo}`);
+            if (reservation.frutta) parts.push(`Frutta: ${reservation.frutta}`);
+            if (reservation.pizza) parts.push(`Pizza: ${reservation.pizza} (${reservation.pizzaGusto})`);
+            
+            return parts.join(', ');
+        }
+        
+        // Genera il file Excel per il ristorante
+        function generateRestaurantExcel() {
+            const day = document.getElementById('adminDaySelect').value;
+            
+            if (day === 'all') {
+                alert('Seleziona un giorno specifico per generare il file per il ristorante');
+                return;
+            }
+            
+            // Raccogli tutte le prenotazioni per il giorno selezionato
+            const dayReservations = [];
+            
+            for (const email in reservations) {
+                if (reservations[email][day] && Object.keys(reservations[email][day]).length > 0) {
+                    const user = employees[email] || { name: 'Nome', surname: 'Cognome', email };
+                    dayReservations.push({
+                        surname: user.surname || user.name.split(' ')[1] || '',
+                        name: user.name.split(' ')[0] || user.name,
+                        email: user.email,
+                        ...reservations[email][day]
+                    });
+                }
+            }
+            
+            // Ordina per cognome
+            dayReservations.sort((a, b) => a.surname.localeCompare(b.surname));
+            
+            // Crea il foglio per il giorno con i dettagli completi
+            const daySheetData = [
+                ['Cognome', 'Nome', 'Primo', 'Secondo', 'Contorno', 'Piatto Unico', 'Insalatona', 'Alternativo', 'Frutta', 'Pizza', 'Gusto Pizza', 'Celiaco']
+            ];
+            
+            dayReservations.forEach(res => {
+                daySheetData.push([
+                    res.surname,
+                    res.name,
+                    res.primo || '',
+                    res.secondo || '',
+                    res.contorno || '',
+                    res.piattoUnico || '',
+                    res.insalatona || '',
+                    res.alternativo || '',
+                    res.frutta || '',
+                    res.pizza || '',
+                    res.pizzaGusto || '',
+                    res.celiaco ? 'Sì' : 'No'
+                ]);
+            });
+            
+            // Crea il foglio per il ristorante con i totali
+            const restaurantSheetData = [
+                ['RIEPILOGO PRENOTAZIONI - ' + capitalizeFirstLetter(day)],
+                [''],
+                ['PRIMI'],
+                ['Lettera', 'Quantità', 'Quantità Celiaci']
+            ];
+            
+            // Calcola totali primi
+            const primiCount = { A: 0, B: 0 };
+            const primiCeliaciCount = { A: 0, B: 0 };
+            
+            dayReservations.forEach(res => {
+                if (res.primo) {
+                    primiCount[res.primo] = (primiCount[res.primo] || 0) + 1;
+                    if (res.celiaco) {
+                        primiCeliaciCount[res.primo] = (primiCeliaciCount[res.primo] || 0) + 1;
+                    }
+                }
+            });
+            
+            // Aggiungi righe per primi
+            for (const lettera in primiCount) {
+                restaurantSheetData.push([lettera, primiCount[lettera], primiCeliaciCount[lettera] || 0]);
+            }
+            
+            restaurantSheetData.push(['']);
+            restaurantSheetData.push(['SECONDI']);
+            restaurantSheetData.push(['Lettera', 'Quantità', 'Quantità Celiaci']);
+            
+            // Calcola totali secondi
+            const secondiCount = { E: 0, F: 0 };
+            const secondiCeliaciCount = { E: 0, F: 0 };
+            
+            dayReservations.forEach(res => {
+                if (res.secondo) {
+                    secondiCount[res.secondo] = (secondiCount[res.secondo] || 0) + 1;
+                    if (res.celiaco) {
+                        secondiCeliaciCount[res.secondo] = (secondiCeliaciCount[res.secondo] || 0) + 1;
+                    }
+                }
+            });
+            
+            // Aggiungi righe per secondi
+            for (const lettera in secondiCount) {
+                restaurantSheetData.push([lettera, secondiCount[lettera], secondiCeliaciCount[lettera] || 0]);
+            }
+            
+            restaurantSheetData.push(['']);
+            restaurantSheetData.push(['CONTORNI']);
+            restaurantSheetData.push(['Lettera', 'Quantità', 'Quantità Celiaci']);
+            
+            // Calcola totali contorni
+            const contorniCount = { G: 0, H: 0 };
+            const contorniCeliaciCount = { G: 0, H: 0 };
+            
+            dayReservations.forEach(res => {
+                if (res.contorno) {
+                    contorniCount[res.contorno] = (contorniCount[res.contorno] || 0) + 1;
+                    if (res.celiaco) {
+                        contorniCeliaciCount[res.contorno] = (contorniCeliaciCount[res.contorno] || 0) + 1;
+                    }
+                }
+            });
+            
+            // Aggiungi righe per contorni
+            for (const lettera in contorniCount) {
+                restaurantSheetData.push([lettera, contorniCount[lettera], contorniCeliaciCount[lettera] || 0]);
+            }
+            
+            restaurantSheetData.push(['']);
+            restaurantSheetData.push(['PIATTI SPECIALI']);
+            restaurantSheetData.push(['Tipo', 'Quantità', 'Quantità Celiaci']);
+            
+            // Calcola totali piatti speciali
+            const specialiCount = { T: 0, S: 0, L: 0, P: 0 };
+            const specialiCeliaciCount = { T: 0, S: 0, L: 0, P: 0 };
+            
+            dayReservations.forEach(res => {
+                if (res.piattoUnico) {
+                    specialiCount[res.piattoUnico] = (specialiCount[res.piattoUnico] || 0) + 1;
+                    if (res.celiaco) specialiCeliaciCount[res.piattoUnico] = (specialiCeliaciCount[res.piattoUnico] || 0) + 1;
+                }
+                if (res.insalatona) {
+                    specialiCount[res.insalatona] = (specialiCount[res.insalatona] || 0) + 1;
+                    if (res.celiaco) specialiCeliaciCount[res.insalatona] = (specialiCeliaciCount[res.insalatona] || 0) + 1;
+                }
+                if (res.alternativo) {
+                    specialiCount[res.alternativo] = (specialiCount[res.alternativo] || 0) + 1;
+                    if (res.celiaco) specialiCeliaciCount[res.alternativo] = (specialiCeliaciCount[res.alternativo] || 0) + 1;
+                }
+                if (res.frutta) {
+                    specialiCount[res.frutta] = (specialiCount[res.frutta] || 0) + 1;
+                    if (res.celiaco) specialiCeliaciCount[res.frutta] = (specialiCeliaciCount[res.frutta] || 0) + 1;
+                }
+            });
+            
+            // Aggiungi righe per piatti speciali
+            for (const lettera in specialiCount) {
+                let tipo = '';
+                if (lettera === 'T') tipo = 'Piatto Unico';
+                if (lettera === 'S') tipo = 'Insalatona';
+                if (lettera === 'L') tipo = 'Alternativo';
+                if (lettera === 'P') tipo = 'Frutta';
+                
+                restaurantSheetData.push([tipo, specialiCount[lettera], specialiCeliaciCount[lettera] || 0]);
+            }
+            
+            restaurantSheetData.push(['']);
+            restaurantSheetData.push(['PIZZE']);
+            restaurantSheetData.push(['Gusto', 'Quantità', 'Quantità Celiaci']);
+            
+            // Calcola totali pizze
+            const pizzeCount = {};
+            const pizzeCeliaciCount = {};
+            
+            dayReservations.forEach(res => {
+                if (res.pizza && res.pizzaGusto) {
+                    pizzeCount[res.pizzaGusto] = (pizzeCount[res.pizzaGusto] || 0) + 1;
+                    if (res.celiaco) {
+                        pizzeCeliaciCount[res.pizzaGusto] = (pizzeCeliaciCount[res.pizzaGusto] || 0) + 1;
+                    }
+                }
+            });
+            
+            // Aggiungi righe per pizze
+            for (const gusto in pizzeCount) {
+                restaurantSheetData.push([gusto, pizzeCount[gusto], pizzeCeliaciCount[gusto] || 0]);
+            }
+            
+            // Crea la cartella di lavoro con due fogli
+            const wb = XLSX.utils.book_new();
+            
+            // Foglio con i dettagli completi
+            const wsDay = XLSX.utils.aoa_to_sheet(daySheetData);
+            XLSX.utils.book_append_sheet(wb, wsDay, "Dettaglio " + capitalizeFirstLetter(day));
+            
+            // Foglio per il ristorante
+            const wsRestaurant = XLSX.utils.aoa_to_sheet(restaurantSheetData);
+            XLSX.utils.book_append_sheet(wb, wsRestaurant, "Riepilogo Ristorante");
+            
+            // Esporta il file
+            XLSX.writeFile(wb, `prenotazioni_mensa_${day}.xlsx`);
+            
+            // Mostra anteprima
+            showExcelPreview(daySheetData, restaurantSheetData);
+        }
+        
+        // Mostra anteprima dei dati Excel
+        function showExcelPreview(dayData, restaurantData) {
+            const previewContainer = document.getElementById('excelPreview');
+            
+            let html = `
+                <h5>Anteprima Dettaglio Prenotazioni</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm">
+            `;
+            
+            // Aggiungi intestazioni
+            html += '<tr>';
+            dayData[0].forEach(header => {
+                html += `<th>${header}</th>`;
+            });
+            html += '</tr>';
+            
+            // Aggiungi dati (massimo 5 righe per l'anteprima)
+            for (let i = 1; i < Math.min(6, dayData.length); i++) {
+                html += '<tr>';
+                dayData[i].forEach(cell => {
+                    html += `<td>${cell}</td>`;
+                });
+                html += '</tr>';
+            }
+            
+            html += `
+                    </table>
+                </div>
+                
+                <h5 class="mt-4">Anteprima Riepilogo Ristorante</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm">
+            `;
+            
+            // Aggiungi dati riepilogo
+            restaurantData.forEach((row, index) => {
+                html += '<tr>';
+                if (index === 0) {
+                    // Titolo
+                    html += `<th colspan="3" class="text-center">${row[0]}</th>`;
+                } else if (row.length === 1 && row[0] === '') {
+                    // Riga vuota
+                    html += '<td colspan="3">&nbsp;</td>';
+                } else if (row.length === 1) {
+                    // Sottotitolo
+                    html += `<th colspan="3">${row[0]}</th>`;
+                } else if (index > 0 && restaurantData[index-1][0] === '' && row.length === 3) {
+                    // Intestazione colonne
+                    html += `<th>${row[0]}</th><th>${row[1]}</th><th>${row[2]}</th>`;
+                } else {
+                    // Dati normali
+                    row.forEach(cell => {
+                        html += `<td>${cell}</td>`;
+                    });
+                }
+                html += '</tr>';
+            });
+            
+            html += `
+                    </table>
+                </div>
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle me-2"></i>File Excel generato con successo. È stato scaricato automaticamente.
+                </div>
+            `;
+            
+            previewContainer.innerHTML = html;
+        }
+        
+        // Utility: capitalizza la prima lettera
+        function capitalizeFirstLetter(string) {
+            return string.charAt(0).toUpperCase() + string.slice(1);
+        }
+        
+        // Esporta tutti i dati in Excel (funzione originale)
+        function exportToExcel() {
+            const day = document.getElementById('adminDaySelect').value;
+            let data = [];
+            
+            // Intestazioni
+            const headers = ['Cognome', 'Nome', 'Email', 'Giorno', 'Primo', 'Secondo', 'Contorno', 'Piatto Unico', 
+                            'Insalatona', 'Alternativo', 'Frutta', 'Pizza', 'Gusto Pizza', 'Celiaco'];
+            data.push(headers);
+            
+            // Dati
+            if (day === 'all') {
+                // Tutti i giorni
+                days.forEach(d => {
+                    for (const email in reservations) {
+                        if (reservations[email][d] && Object.keys(reservations[email][d]).length > 0) {
+                            const user = employees[email] || { name: 'Nome', surname: 'Cognome', email };
+                            const r = reservations[email][d];
+                            
+                            data.push([
+                                user.surname || user.name.split(' ')[1] || '',
+                                user.name.split(' ')[0] || user.name,
+                                user.email,
+                                capitalizeFirstLetter(d),
+                                r.primo || '',
+                                r.secondo || '',
+                                r.contorno || '',
+                                r.piattoUnico || '',
+                                r.insalatona || '',
+                                r.alternativo || '',
+                                r.frutta || '',
+                                r.pizza || '',
+                                r.pizzaGusto || '',
+                                r.celiaco ? 'Sì' : 'No'
+                            ]);
+                        }
+                    }
+                });
+            } else {
+                // Giorno specifico
+                for (const email in reservations) {
+                    if (reservations[email][day] && Object.keys(reservations[email][day]).length > 0) {
+                        const user = employees[email] || { name: 'Nome', surname: 'Cognome', email };
+                        const r = reservations[email][day];
+                        
+                        data.push([
+                            user.surname || user.name.split(' ')[1] || '',
+                            user.name.split(' ')[0] || user.name,
+                            user.email,
+                            capitalizeFirstLetter(day),
+                            r.primo || '',
+                            r.secondo || '',
+                            r.contorno || '',
+                            r.piattoUnico || '',
+                            r.insalatona || '',
+                            r.alternativo || '',
+                            r.frutta || '',
+                            r.pizza || '',
+                            r.pizzaGusto || '',
+                            r.celiaco ? 'Sì' : 'No'
+                        ]);
+                    }
+                }
+            }
+            
+            // Crea foglio di lavoro
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Prenotazioni");
+            
+            // Esporta
+            XLSX.writeFile(wb, "prenotazioni_mensa_complete.xlsx");
+        }
+    </script>
+</body>
+</html>
